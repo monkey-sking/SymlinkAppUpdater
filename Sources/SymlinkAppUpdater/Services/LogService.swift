@@ -2,7 +2,7 @@ import Foundation
 import OSLog
 
 extension Logger {
-    private static let subsystem = "com.runking.SymlinkAppUpdater"
+    private static let subsystem = "com.7caifei.SymlinkAppUpdater"
 
     /// Logs related to artifact downloading and extraction
     static let artifact = Logger(subsystem: subsystem, category: "ArtifactService")

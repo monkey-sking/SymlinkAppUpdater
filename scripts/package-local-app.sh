@@ -7,7 +7,7 @@ cd "$ROOT_DIR"
 
 APP_NAME="${APP_NAME:-Symlink App Updater}"
 EXECUTABLE_NAME="${EXECUTABLE_NAME:-SymlinkAppUpdater}"
-BUNDLE_ID="${BUNDLE_ID:-com.symlinkappupdater.mac}"
+BUNDLE_ID="${BUNDLE_ID:-com.7caifei.SymlinkAppUpdater}"
 APP_VERSION="${APP_VERSION:-0.1.0}"
 BUILD_VERSION="${BUILD_VERSION:-20260404.1}"
 MIN_OS_VERSION="${MIN_OS_VERSION:-14.0}"
