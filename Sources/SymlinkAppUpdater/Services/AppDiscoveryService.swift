@@ -42,12 +42,17 @@ struct AppDiscoveryService {
     private func detectDriftedApp(entryURL: URL) throws -> ManagedApp? {
         let appName = entryURL.deletingPathExtension().lastPathComponent
         
-        // Standard managed storage locations to check for orphans/conflicts
-        let potentialStorageRoots = [
-            URL(fileURLWithPath: "/Volumes/SSD/AppData"),
-            URL(fileURLWithPath: "/Volumes/SSD/Applications"),
-            URL(fileURLWithPath: "/Volumes/External/AppData")
-        ]
+        // Dynamically find potential storage roots on all mounted volumes
+        let fileManager = FileManager.default
+        let keys: [URLResourceKey] = [.volumeNameKey, .volumeIsExternalKey]
+        let paths = fileManager.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: []) ?? []
+        
+        var potentialStorageRoots: [URL] = []
+        for volumeURL in paths {
+            // Check for standard folders on any external or large volumes
+            potentialStorageRoots.append(volumeURL.appendingPathComponent("AppData", isDirectory: true))
+            potentialStorageRoots.append(volumeURL.appendingPathComponent("Applications", isDirectory: true))
+        }
         
         for root in potentialStorageRoots {
             let realBundleURL = root.appendingPathComponent(entryURL.lastPathComponent, isDirectory: true)
