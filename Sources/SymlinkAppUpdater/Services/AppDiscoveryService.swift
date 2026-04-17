@@ -44,7 +44,7 @@ struct AppDiscoveryService {
         
         // Dynamically find potential storage roots on all mounted volumes
         let fileManager = FileManager.default
-        let keys: [URLResourceKey] = [.volumeNameKey, .volumeIsExternalKey]
+        let keys: [URLResourceKey] = [.volumeNameKey]
         let paths = fileManager.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: []) ?? []
         
         var potentialStorageRoots: [URL] = []

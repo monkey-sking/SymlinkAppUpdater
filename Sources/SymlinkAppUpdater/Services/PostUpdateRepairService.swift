@@ -9,7 +9,8 @@ struct PostUpdateRepairService: Sendable {
         case .replaceWholeAppEntryWithSymlink, .retargetWholeAppSymlink:
             if fileManager.fileExists(atPath: app.entryURL.path) && !isSymbolicLink(at: app.entryURL) {
                 try fileManager.createDirectory(at: workspace.repairQuarantineURL, withIntermediateDirectories: true)
-                let quarantineURL = workspace.repairQuarantineURL.appendingPathComponent(app.entryURL.lastPathComponent, isDirectory: true)
+                // Avoid leaving a runnable .app copy behind inside Application Support.
+                let quarantineURL = workspace.repairQuarantineURL.appendingPathComponent("\(app.entryURL.lastPathComponent).quarantine", isDirectory: true)
                 try fileManager.moveItem(at: app.entryURL, to: quarantineURL)
                 quarantinedItemURL = quarantineURL
             }

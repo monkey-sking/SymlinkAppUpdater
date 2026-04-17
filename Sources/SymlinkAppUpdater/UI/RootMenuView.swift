@@ -78,6 +78,7 @@ struct RootMenuView: View {
         }
         .frame(minWidth: 800, minHeight: 520)
         .task {
+            SessionArtifactSanitizer().sanitizeAsync()
             if store.managedApps.isEmpty { store.refresh() }
         }
     }

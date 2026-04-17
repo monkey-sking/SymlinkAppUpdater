@@ -21,7 +21,7 @@ struct ManagedSquirrelExecutor: Sendable {
 
         onProgress?("Staging downloaded artifact...")
         let fileManager = FileManager.default
-        let stagedBundleURL = workspace.stagingURL.appendingPathComponent(downloadURL.lastPathComponent, isDirectory: true)
+        let stagedBundleURL = workspace.stagingURL.appendingPathComponent("\(downloadURL.lastPathComponent).staged", isDirectory: true)
 
         if fileManager.fileExists(atPath: stagedBundleURL.path) {
             try fileManager.removeItem(at: stagedBundleURL)

@@ -89,6 +89,7 @@ struct ManagedSparkleExecutorTests {
 
         #expect(FileManager.default.fileExists(atPath: stagedArtifact.downloadedArtifactURL.path))
         #expect(FileManager.default.fileExists(atPath: stagedArtifact.stagedBundleURL.path))
+        #expect(stagedArtifact.stagedBundleURL.pathExtension.lowercased() != "app")
         #expect(DiscoveryFixture.bundleVersion(at: stagedArtifact.stagedBundleURL) == "2.0")
     }
 
@@ -113,6 +114,7 @@ struct ManagedSparkleExecutorTests {
 
         #expect(stagedArtifact.downloadedArtifactURL.pathExtension == "zip")
         #expect(FileManager.default.fileExists(atPath: stagedArtifact.stagedBundleURL.path))
+        #expect(stagedArtifact.stagedBundleURL.pathExtension.lowercased() != "app")
         #expect(DiscoveryFixture.bundleVersion(at: stagedArtifact.stagedBundleURL) == "2.0")
     }
 
@@ -135,7 +137,7 @@ struct ManagedSparkleExecutorTests {
         let receipt = try await executor.execute(app: app, plan: plan, workspace: workspace, offer: offer)
 
         #expect(receipt.installedBundleURL.path == app.realBundleURL.path)
-        #expect(receipt.recoveryBundleURL.lastPathComponent == app.realBundleURL.lastPathComponent)
+        #expect(receipt.recoveryBundleURL.lastPathComponent == "\(app.realBundleURL.lastPathComponent).recovery")
         #expect(DiscoveryFixture.bundleVersion(at: app.realBundleURL) == "2.0")
         #expect(DiscoveryFixture.bundleVersion(at: receipt.recoveryBundleURL) == "1.0")
         #expect(receipt.installedVersion == "2.0")

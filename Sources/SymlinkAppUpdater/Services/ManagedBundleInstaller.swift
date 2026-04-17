@@ -40,7 +40,9 @@ struct ManagedBundleInstaller: Sendable {
         }
 
         try fileManager.createDirectory(at: workspace.recoveryURL, withIntermediateDirectories: true)
-        let recoveryBundleURL = workspace.recoveryURL.appendingPathComponent(targetURL.lastPathComponent, isDirectory: true)
+        // Store recovery bundles with a non-.app suffix so LaunchServices doesn't treat them as launchable apps.
+        // This prevents macOS from accidentally launching the recovery copy (which shares the same bundle ID).
+        let recoveryBundleURL = workspace.recoveryURL.appendingPathComponent("\(targetURL.lastPathComponent).recovery", isDirectory: true)
         
         if fileManager.fileExists(atPath: recoveryBundleURL.path) {
             try fileManager.removeItem(at: recoveryBundleURL)

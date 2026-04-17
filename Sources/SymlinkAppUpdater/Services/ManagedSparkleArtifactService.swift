@@ -37,16 +37,27 @@ struct ManagedSparkleArtifactService: Sendable {
         // 2. Offload heavy file operations to background thread
         switch ext {
         case "app":
-            stagedBundleURL = workspace.stagingURL.appendingPathComponent(downloadedArtifactURL.lastPathComponent, isDirectory: true)
+            stagedBundleURL = workspace.stagingURL.appendingPathComponent("\(downloadedArtifactURL.lastPathComponent).staged", isDirectory: true)
             if fileManager.fileExists(atPath: stagedBundleURL.path) {
                 try fileManager.removeItem(at: stagedBundleURL)
             }
             try fileManager.copyItem(at: downloadedArtifactURL, to: stagedBundleURL)
         case "zip":
+            let extractRootURL = workspace.stagingURL.appendingPathComponent("extract-\(UUID().uuidString)", isDirectory: true)
+            if fileManager.fileExists(atPath: extractRootURL.path) {
+                try fileManager.removeItem(at: extractRootURL)
+            }
+            try fileManager.createDirectory(at: extractRootURL, withIntermediateDirectories: true)
             try await Task.detached {
-                try Self.extractZip(archiveURL: downloadedArtifactURL, destinationURL: workspace.stagingURL)
+                try Self.extractZip(archiveURL: downloadedArtifactURL, destinationURL: extractRootURL)
             }.value
-            stagedBundleURL = try resolveSingleAppBundle(in: workspace.stagingURL, expectedName: app.displayName)
+            let extractedAppURL = try resolveSingleAppBundle(in: extractRootURL, expectedName: app.displayName)
+            stagedBundleURL = workspace.stagingURL.appendingPathComponent("\(extractedAppURL.lastPathComponent).staged", isDirectory: true)
+            if fileManager.fileExists(atPath: stagedBundleURL.path) {
+                try fileManager.removeItem(at: stagedBundleURL)
+            }
+            try fileManager.moveItem(at: extractedAppURL, to: stagedBundleURL)
+            try? fileManager.removeItem(at: extractRootURL)
         case "dmg":
             let mountURL = try await Task.detached {
                 try await Self.mountDMG(downloadedArtifactURL)
@@ -54,7 +65,7 @@ struct ManagedSparkleArtifactService: Sendable {
             defer { Task { try? await Self.detachDMG(mountURL) } }
             
             let appBundleInDMG = try resolveSingleAppBundle(in: mountURL, expectedName: app.displayName)
-            stagedBundleURL = workspace.stagingURL.appendingPathComponent(appBundleInDMG.lastPathComponent, isDirectory: true)
+            stagedBundleURL = workspace.stagingURL.appendingPathComponent("\(appBundleInDMG.lastPathComponent).staged", isDirectory: true)
             
             if fileManager.fileExists(atPath: stagedBundleURL.path) {
                 try fileManager.removeItem(at: stagedBundleURL)
