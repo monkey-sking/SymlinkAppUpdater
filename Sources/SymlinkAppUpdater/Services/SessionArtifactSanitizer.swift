@@ -17,50 +17,11 @@ struct SessionArtifactSanitizer: Sendable {
         let sessionsRoot = defaultSessionsRootURL()
         guard fileManager.fileExists(atPath: sessionsRoot.path) else { return }
 
-        let enumerator = fileManager.enumerator(
-            at: sessionsRoot,
-            includingPropertiesForKeys: [.isDirectoryKey],
-            options: [.skipsHiddenFiles, .skipsPackageDescendants]
-        )
-
-        while let url = enumerator?.nextObject() as? URL {
-            guard url.pathExtension.lowercased() == "app" else { continue }
-
-            let normalizedPath = url.standardizedFileURL.path
-            let replacementSuffix: String?
-            if normalizedPath.contains("/recovery/") {
-                replacementSuffix = "recovery"
-            } else if normalizedPath.contains("/staging/") {
-                replacementSuffix = "staged"
-            } else if normalizedPath.contains("/repair-quarantine/") {
-                replacementSuffix = "quarantine"
-            } else {
-                replacementSuffix = nil
-            }
-
-            guard let replacementSuffix else { continue }
-
-            let destinationURL = url.deletingLastPathComponent().appendingPathComponent("\(url.lastPathComponent).\(replacementSuffix)", isDirectory: true)
-            try renameFolder(from: url, to: destinationURL)
+        let contents = try fileManager.contentsOfDirectory(at: sessionsRoot, includingPropertiesForKeys: nil, options: [])
+        for url in contents {
+            try fileManager.removeItem(at: url)
+            Logger.sanitizer.info("Removed legacy session: \(url.path)")
         }
-    }
-
-    private func renameFolder(from sourceURL: URL, to destinationURL: URL) throws {
-        let fileManager = FileManager.default
-        guard fileManager.fileExists(atPath: sourceURL.path) else { return }
-
-        if fileManager.fileExists(atPath: destinationURL.path) {
-            let fallbackURL = destinationURL.deletingLastPathComponent().appendingPathComponent(
-                "\(destinationURL.lastPathComponent).legacy-\(UUID().uuidString)",
-                isDirectory: true
-            )
-            try fileManager.moveItem(at: sourceURL, to: fallbackURL)
-            Logger.sanitizer.info("Moved legacy session app to: \(fallbackURL.path)")
-            return
-        }
-
-        try fileManager.moveItem(at: sourceURL, to: destinationURL)
-        Logger.sanitizer.info("Sanitized session app: \(destinationURL.path)")
     }
 
     private func defaultSessionsRootURL() -> URL {

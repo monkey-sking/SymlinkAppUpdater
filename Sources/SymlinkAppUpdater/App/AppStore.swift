@@ -123,7 +123,7 @@ final class AppStore {
     private func checkAllUpdates(apps: [ManagedApp]) async {
         for app in apps {
             if app.updaterFamily != .unsupported {
-                let session = sessionCoordinator.prepareSession(for: app)
+                let session = await sessionCoordinator.prepareSession(for: app)
                 if let offer = session.updateOffer {
                     self.updateOffersByAppID[app.id] = offer
                 }
@@ -141,11 +141,15 @@ final class AppStore {
 
     func reviewManagedUpdatePath(for app: ManagedApp) {
         activeSessionAppID = app.id
-        activeSession = sessionCoordinator.prepareSession(for: app)
-        if let updateOffer = activeSession?.updateOffer {
-            updateOffersByAppID[app.id] = updateOffer
-        }
         selectedAppID = app.id
+        
+        Task {
+            let session = await sessionCoordinator.prepareSession(for: app)
+            self.activeSession = session
+            if let updateOffer = session.updateOffer {
+                updateOffersByAppID[app.id] = updateOffer
+            }
+        }
     }
 
     func prepareSafeWorkspace(for app: ManagedApp) {
@@ -225,22 +229,31 @@ final class AppStore {
         activeSessionAppID = app.id
         selectedAppID = app.id
         
-        let initialSession = sessionCoordinator.prepareSession(for: app)
-        self.activeSession = initialSession
-        
-        if let updateOffer = initialSession.updateOffer {
-            updateOffersByAppID[app.id] = updateOffer
-        }
-        
-        guard initialSession.phase == .readyForReview else {
-            self.statusMessage = "Update blocked or not available."
-            return
-        }
-        
-        self.activeSession?.phase = .preparing
-        self.statusMessage = "Preparing workspace for \(app.displayName)..."
+        // Show immediate loading indicator in UI
+        self.activeSession = UpdateSession.preview(
+            phase: .preparing,
+            outcome: .idle,
+            headline: "Checking for updates",
+            detailMessage: "Checking update details..."
+        )
+        self.statusMessage = "Checking for updates..."
         
         Task {
+            let initialSession = await sessionCoordinator.prepareSession(for: app)
+            self.activeSession = initialSession
+            
+            if let updateOffer = initialSession.updateOffer {
+                updateOffersByAppID[app.id] = updateOffer
+            }
+            
+            guard initialSession.phase == .readyForReview else {
+                self.statusMessage = "Update blocked or not available."
+                return
+            }
+            
+            self.activeSession?.phase = .preparing
+            self.statusMessage = "Preparing workspace for \(app.displayName)..."
+            
             do {
                 let preparedSession = try await sessionCoordinator.prepareWorkspace(for: app)
                 self.activeSession = preparedSession
@@ -308,13 +321,13 @@ final class AppStore {
     }
 
     func repair(app: ManagedApp) {
-        let session = sessionCoordinator.prepareSession(for: app)
-        let report = session.verificationReport ?? verifier.verify(app: app)
-        let action = driftClassifier.classify(app: app, verificationReport: report)
-        
         statusMessage = "Repairing \(app.displayName)..."
         
         Task {
+            let session = await sessionCoordinator.prepareSession(for: app)
+            let report = session.verificationReport ?? verifier.verify(app: app)
+            let action = driftClassifier.classify(app: app, verificationReport: report)
+            
             do {
                 let plan = planner.makePlan(for: app)
                 _ = try await sessionCoordinator.prepareWorkspace(for: app)

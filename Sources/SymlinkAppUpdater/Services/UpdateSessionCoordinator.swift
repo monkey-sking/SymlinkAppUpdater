@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 
 @MainActor
 struct UpdateSessionCoordinator {
@@ -50,10 +51,10 @@ struct UpdateSessionCoordinator {
         self.repairService = repairService
     }
 
-    private func getUpdateOffer(for app: ManagedApp) -> ManagedUpdateOffer {
+    private func getUpdateOffer(for app: ManagedApp) async -> ManagedUpdateOffer {
         switch app.updaterFamily {
         case .sparkle:
-            return sparkleAdapter.updateOffer(for: app)
+            return await sparkleAdapter.updateOffer(for: app)
         case .squirrel:
             return squirrelAdapter.updateOffer(for: app)
         case .unsupported:
@@ -78,13 +79,13 @@ struct UpdateSessionCoordinator {
         }
     }
 
-    func prepareSession(for app: ManagedApp, locale: Locale = .current) -> UpdateSession {
+    func prepareSession(for app: ManagedApp, locale: Locale = .current) async -> UpdateSession {
         let preflight = layoutGuard.preflight(app: app)
 
         switch preflight.status {
         case .readyForReview:
             let plan = planner.makePlan(for: app)
-            let updateOffer = getUpdateOffer(for: app)
+            let updateOffer = await getUpdateOffer(for: app)
             return UpdateSession.preview(
                 phase: .readyForReview,
                 outcome: .idle,
@@ -117,7 +118,7 @@ struct UpdateSessionCoordinator {
 
         let plan = planner.makePlan(for: app)
         let workspace = try workspaceService.prepareWorkspace(for: plan, app: app)
-        let updateOffer = getUpdateOffer(for: app)
+        let updateOffer = await getUpdateOffer(for: app)
 
         return UpdateSession.preview(
             phase: .handoffReady,
@@ -144,7 +145,7 @@ struct UpdateSessionCoordinator {
 
         let plan = planner.makePlan(for: app)
         let workspace = try workspaceService.prepareWorkspace(for: plan, app: app)
-        let updateOffer = getUpdateOffer(for: app)
+        let updateOffer = await getUpdateOffer(for: app)
 
         do {
             let receipt = try await executeUpdate(
@@ -169,6 +170,7 @@ struct UpdateSessionCoordinator {
             guard verificationReport.status == .passed else {
                 let repairAction = driftClassifier.classify(app: app, verificationReport: verificationReport)
                 guard repairAction != .unsupported else {
+                    cleanupWorkspace(workspace)
                     return UpdateSession.preview(
                         phase: .blocked,
                         outcome: .failed(reason: verificationReport.summary),
@@ -198,6 +200,7 @@ struct UpdateSessionCoordinator {
                 }
 
                 guard repairedVerificationReport.status == .passed else {
+                    cleanupWorkspace(workspace)
                     return UpdateSession.preview(
                         phase: .blocked,
                         outcome: .failed(reason: repairedVerificationReport.summary),
@@ -210,6 +213,7 @@ struct UpdateSessionCoordinator {
                     )
                 }
 
+                cleanupWorkspace(workspace)
                 return UpdateSession.preview(
                     phase: .completed,
                     outcome: .completed(installedVersion: receipt.installedVersion),
@@ -222,6 +226,7 @@ struct UpdateSessionCoordinator {
                 )
             }
 
+            cleanupWorkspace(workspace)
             return UpdateSession.preview(
                 phase: .completed,
                 outcome: .completed(installedVersion: receipt.installedVersion),
@@ -233,6 +238,7 @@ struct UpdateSessionCoordinator {
                 updateOffer: updateOffer
             )
         } catch let error as ManagedExecutionError {
+            cleanupWorkspace(workspace)
             return UpdateSession.preview(
                 phase: .blocked,
                 outcome: .failed(reason: error.userFacingDescription),
@@ -243,6 +249,15 @@ struct UpdateSessionCoordinator {
                 workspace: workspace,
                 updateOffer: updateOffer
             )
+        }
+    }
+
+    private func cleanupWorkspace(_ workspace: ManagedUpdateWorkspace) {
+        do {
+            try FileManager.default.removeItem(at: workspace.rootURL)
+            Logger.session.info("Cleaned up session workspace: \(workspace.rootURL.path)")
+        } catch {
+            Logger.session.error("Failed to clean up session workspace: \(error.localizedDescription)")
         }
     }
 

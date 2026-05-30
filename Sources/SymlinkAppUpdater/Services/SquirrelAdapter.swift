@@ -30,7 +30,7 @@ struct SquirrelAdapter: Sendable {
 
         do {
             let data = try Data(contentsOf: shipItStateURL)
-            let state = try JSONDecoder().decode(ShipItState.self, from: data)
+            let state = try PropertyListDecoder().decode(ShipItState.self, from: data)
             
             guard let updateBundleString = state.updateBundleURL,
                   let updateBundleURL = URL(string: updateBundleString) else {

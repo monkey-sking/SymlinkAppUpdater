@@ -21,7 +21,7 @@ struct UpdateSessionCoordinatorTests {
             )
         )
 
-        let session = coordinator.prepareSession(for: app)
+        let session = await coordinator.prepareSession(for: app)
 
         #expect(session.phase == .readyForReview)
         #expect(session.headline == "Review update plan")
@@ -37,7 +37,7 @@ struct UpdateSessionCoordinatorTests {
             blockers: [.lockedByImmutableFlag]
         )
 
-        let session = UpdateSessionCoordinator().prepareSession(for: app)
+        let session = await UpdateSessionCoordinator().prepareSession(for: app)
 
         #expect(session.phase == .blocked)
         #expect(session.headline == "Can't update safely right now")

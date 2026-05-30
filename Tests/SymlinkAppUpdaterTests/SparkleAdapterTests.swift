@@ -4,14 +4,14 @@ import Testing
 
 @MainActor
 struct SparkleAdapterTests {
-    @Test func missingFeedURLReturnsUnavailableOffer() {
+    @Test func missingFeedURLReturnsUnavailableOffer() async {
         let app = ManagedApp.preview(updaterFamily: .sparkle, feedURL: nil)
         let adapter = SparkleAdapter(
             feedLocator: SparkleFeedLocator(feedURLProvider: { _ in nil }),
             feedLoader: { _ in Data() }
         )
 
-        let offer = adapter.updateOffer(for: app)
+        let offer = await adapter.updateOffer(for: app)
 
         #expect(offer.availability == .unavailable)
         #expect(offer.availableVersion == nil)
@@ -29,7 +29,7 @@ struct SparkleAdapterTests {
             }
         )
 
-        let offer = adapter.updateOffer(for: app)
+        let offer = await adapter.updateOffer(for: app)
 
         #expect(offer.availability == .updateAvailable)
         #expect(offer.currentVersion == "1.0")
@@ -48,7 +48,7 @@ struct SparkleAdapterTests {
             }
         )
 
-        let offer = adapter.updateOffer(for: app)
+        let offer = await adapter.updateOffer(for: app)
 
         #expect(offer.availability == .upToDate)
         #expect(offer.availableVersion == "2.0")

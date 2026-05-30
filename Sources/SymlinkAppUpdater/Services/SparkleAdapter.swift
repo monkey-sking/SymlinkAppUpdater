@@ -2,12 +2,12 @@ import Foundation
 
 struct SparkleAdapter {
     private let feedLocator: SparkleFeedLocator
-    private let feedLoader: @Sendable (URL) throws -> Data
+    private let feedLoader: @Sendable (URL) async throws -> Data
     private let appcastParser: SparkleAppcastParser
 
     init(
         feedLocator: SparkleFeedLocator = SparkleFeedLocator(),
-        feedLoader: @escaping @Sendable (URL) throws -> Data = { try Data(contentsOf: $0) },
+        feedLoader: @escaping @Sendable (URL) async throws -> Data = { try await URLSession.shared.data(from: $0).0 },
         appcastParser: SparkleAppcastParser = SparkleAppcastParser()
     ) {
         self.feedLocator = feedLocator
@@ -15,7 +15,7 @@ struct SparkleAdapter {
         self.appcastParser = appcastParser
     }
 
-    func updateOffer(for app: ManagedApp) -> ManagedUpdateOffer {
+    func updateOffer(for app: ManagedApp) async -> ManagedUpdateOffer {
         guard app.updaterFamily == .sparkle else {
             return ManagedUpdateOffer(
                 availability: .unsupported,
@@ -39,7 +39,7 @@ struct SparkleAdapter {
         }
 
         do {
-            let data = try feedLoader(feedURL)
+            let data = try await feedLoader(feedURL)
             let items = try appcastParser.parse(data: data)
             guard let latest = newestItem(in: items) else {
                 return ManagedUpdateOffer(
