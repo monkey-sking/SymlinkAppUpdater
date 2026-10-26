@@ -1,5 +1,9 @@
 # Symlink App Updater
 
+<!-- badges:start -->
+[![License](https://img.shields.io/github/license/monkey-sking/SymlinkAppUpdater?style=flat-square)](https://github.com/monkey-sking/SymlinkAppUpdater/blob/feature/symlink-app-updater/LICENSE) [![Last commit](https://img.shields.io/github/last-commit/monkey-sking/SymlinkAppUpdater?style=flat-square)](https://github.com/monkey-sking/SymlinkAppUpdater/commits/feature/symlink-app-updater) [![Swift](https://img.shields.io/github/languages/top/monkey-sking/SymlinkAppUpdater?style=flat-square)](https://github.com/monkey-sking/SymlinkAppUpdater/search?l=Swift) [![views](https://hits.sh/github.com/monkey-sking/SymlinkAppUpdater.svg?style=flat-square&label=views&color=0e75b6)](https://github.com/monkey-sking/SymlinkAppUpdater)
+<!-- badges:end -->
+
 Symlink App Updater is a macOS menu bar app project for managing apps that live on an external drive but are exposed through `/Applications` using symlink-backed layouts.
 
 ## Current MVP
